@@ -5,3 +5,6 @@
 [2026-03-31 16:04:43] DENY: DNS tunnel: malicious.com - Заблокированный домен: malicious.com
 [2026-03-31 16:04:43] DENY: DNS tunnel: evil.com - Заблокированный домен: evil.com
 [2026-03-31 16:04:43] DENY: DNS tunnel: dns-tunnel.com - Заблокированный домен: dns-tunnel.com
+[2026-04-01 13:47:57] DENY: DNS tunnel: this.is.a.very.long.domain.name.that.looks.like.a.dns.tunnel.attack.example.com - Домен слишком длинный: 79 символов
+[2026-04-01 13:47:57] DENY: DNS tunnel: malicious.com - Заблокированный домен: malicious.com
+[2026-04-01 13:47:58] DENY: DNS tunnel: evil.com - Заблокированный домен: evil.com

@@ -1,0 +1,7 @@
+﻿2026-03-31 15:49:00 [TEST] Лог-файл создан
+[2026-03-31 15:52:46] DENY: DNS tunnel: this.is.a.very.long.domain.name.that.looks.like.a.dns.tunnel.attack.example.com - Домен слишком длинный: 79 символов
+[2026-03-31 16:01:35] DENY: DNS tunnel: this.is.a.very.long.domain.name.that.looks.like.a.dns.tunnel.attack.example.com - Домен слишком длинный: 79 символов
+[2026-03-31 16:01:36] DENY: DNS tunnel: this.is.a.very.long.txt.record.domain.name.that.might.be.a.dns.tunnel.example.com - Домен слишком длинный: 81 символов
+[2026-03-31 16:04:43] DENY: DNS tunnel: malicious.com - Заблокированный домен: malicious.com
+[2026-03-31 16:04:43] DENY: DNS tunnel: evil.com - Заблокированный домен: evil.com
+[2026-03-31 16:04:43] DENY: DNS tunnel: dns-tunnel.com - Заблокированный домен: dns-tunnel.com

@@ -1,0 +1,13 @@
+{
+  "rule-1774961071542151500": {
+    "id": "rule-1774961071542151500",
+    "port": 8888,
+    "protocol": "TCP",
+    "action": "ALLOW",
+    "direction": "INBOUND",
+    "description": "Test port 8888",
+    "created_at": "2026-03-31T15:44:31.5421515+03:00",
+    "enabled": true,
+    "priority": 0
+  }
+}

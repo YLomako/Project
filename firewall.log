@@ -8,3 +8,27 @@
 [2026-04-01 13:47:57] DENY: DNS tunnel: this.is.a.very.long.domain.name.that.looks.like.a.dns.tunnel.attack.example.com - Домен слишком длинный: 79 символов
 [2026-04-01 13:47:57] DENY: DNS tunnel: malicious.com - Заблокированный домен: malicious.com
 [2026-04-01 13:47:58] DENY: DNS tunnel: evil.com - Заблокированный домен: evil.com
+[2026-04-02 15:14:45] DENY: Packet: ::1:1642 -> ::1:8888 (TCP)
+[2026-04-02 15:14:45] ALLOW: ALLOWED: port 8888 (TCP) by rule: Test port 8888
+[2026-04-09 11:38:59] DENY: Packet: 127.0.0.1:40344 -> 127.0.0.1:8888 (TCP)
+[2026-04-09 11:38:59] ALLOW: ALLOWED: port 8888 (TCP) by rule: Test port 8888
+[2026-04-09 11:40:39] DENY: Packet: 127.0.0.1:54633 -> 127.0.0.1:8888 (TCP)
+[2026-04-09 11:40:39] ALLOW: ALLOWED: port 8888 (TCP) by rule: Test port 8888
+[2026-04-09 11:42:57] DENY: Packet: 127.0.0.1:54220 -> 127.0.0.1:8888 (TCP)
+[2026-04-09 11:42:57] ALLOW: ALLOWED: port 8888 (TCP) by rule: Test port 8888
+[2026-04-09 12:05:56] DENY: Packet: 127.0.0.1:42612 -> 127.0.0.1:8888 (TCP)
+[2026-04-09 12:05:56] ALLOW: ALLOWED: port 8888 (TCP) by rule: Test port 8888
+[2026-04-09 12:07:31] DENY: Packet: 127.0.0.1:6519 -> 127.0.0.1:8888 (TCP)
+[2026-04-09 12:07:31] ALLOW: ALLOWED: port 8888 (TCP) by rule: Test port
+[2026-04-09 12:08:06] DENY: DNS tunnel: this.is.a.very.long.domain.name.that.looks.like.a.dns.tunnel.attack.example.com - Домен слишком длинный: 79 символов
+[2026-04-09 12:12:05] DENY: Packet: 127.0.0.1:12651 -> 127.0.0.1:8888 (TCP)
+[2026-04-09 12:12:05] ALLOW: ALLOWED: port 8888 (TCP) by rule: Test port
+[2026-04-09 13:25:33] DENY: Packet: 127.0.0.1:59713 -> 127.0.0.1:8888 (TCP)
+[2026-04-09 13:25:33] ALLOW: ALLOWED: port 8888 (TCP) by rule: Test port
+[2026-04-09 13:25:45] DENY: Packet: 127.0.0.1:12726 -> 127.0.0.1:8888 (TCP)
+[2026-04-09 13:25:45] ALLOW: ALLOWED: port 8888 (TCP) by rule: Test port
+[2026-04-14 20:00:39] DENY: DNS tunnel: this.is.a.very.long.domain.name.that.looks.like.a.dns.tunnel.attack.example.com - Домен слишком длинный: 79 символов
+[2026-04-14 20:14:08] DENY: Packet: 127.0.0.1:32589 -> 127.0.0.1:8888 (TCP)
+[2026-04-14 20:14:08] ALLOW: ALLOWED: port 8888 (TCP) by rule: Test port
+[2026-04-14 20:15:43] DENY: Packet: 127.0.0.1:18918 -> 127.0.0.1:8888 (TCP)
+[2026-04-14 20:15:43] ALLOW: ALLOWED: port 8888 (TCP) by rule: Test port

@@ -1,0 +1,19 @@
+[33mcommit de1d8f5683f66e1fc0e7be8183e5f1ba05172d79[m
+Author: YLomako <yana.lomako.05@mail.ru>
+Date:   Wed Apr 1 13:13:01 2026 +0300
+
+    Initial commit: Firewall with DNS tunnel detection
+
+cmd/main.go
+firewall.log
+go.mod
+go.sum
+internal/handler/handler.go
+internal/handler/web.go
+internal/repository/repository.go
+internal/service/service.go
+internal/utils/dns_parser.go
+internal/utils/utils.go
+pkg/models/models.go
+rules.json
+web/templates/index.html

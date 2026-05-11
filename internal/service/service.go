@@ -45,9 +45,10 @@ type service struct {
 	logs            []models.LogEntry
 	logMutex        sync.RWMutex
 	running         bool
-	stopChan        chan bool
 	portMap         map[int]bool
 	portMu          sync.RWMutex
+	listeners       map[int]net.Listener // Хранилище активных слушателей
+	listenersMu     sync.RWMutex
 	dnsParser       *utils.DNSParser
 	dnsRules        []models.DNSTunnelRule
 	dnsRulesMu      sync.RWMutex
@@ -70,12 +71,31 @@ func NewService(repo repository.Repository) Service {
 		parser:        utils.NewPacketParser(),
 		dnsParser:     utils.NewDNSParser(),
 		logs:          make([]models.LogEntry, 0),
-		stopChan:      make(chan bool),
 		portMap:       make(map[int]bool),
+		listeners:     make(map[int]net.Listener), // обязательно инициализировать
 		dnsStats:      make(map[string]*dnsStats),
 		dnsRules:      make([]models.DNSTunnelRule, 0),
 		dnsDetections: make([]models.DNSTunnelDetection, 0),
 	}
+}
+
+// stopListener останавливает и удаляет слушатель для указанного порта
+func (s *service) stopListener(port int) {
+	s.listenersMu.Lock()
+	defer s.listenersMu.Unlock()
+	if listener, exists := s.listeners[port]; exists {
+		listener.Close()
+		delete(s.listeners, port)
+		log.WithField("port", port).Info("Listener stopped and removed")
+	}
+}
+
+// ensurePortClosed гарантирует, что порт не слушается (удаляет из portMap и закрывает слушатель)
+func (s *service) ensurePortClosed(port int) {
+	s.portMu.Lock()
+	delete(s.portMap, port)
+	s.portMu.Unlock()
+	s.stopListener(port)
 }
 
 func (s *service) AddDNSTunnelRule(rule models.DNSTunnelRule) error {
@@ -235,7 +255,9 @@ func (s *service) listenUDP() {
 }
 
 func (s *service) AddRule(rule models.Rule) error {
-	fmt.Printf("[ADD] Adding rule: port %d\n", rule.Port)
+	fmt.Printf("[DEBUG] ========== AddRule CALLED ==========\n")
+	fmt.Printf("[DEBUG] Port: %d, Action: %s, Enabled: %v\n", rule.Port, rule.Action, rule.Enabled)
+
 	if rule.Port < 1 || rule.Port > 65535 {
 		return fmt.Errorf("invalid port: %d", rule.Port)
 	}
@@ -251,22 +273,32 @@ func (s *service) AddRule(rule models.Rule) error {
 		"action":      rule.Action,
 		"description": rule.Description,
 	}).Info("Added rule")
-	if rule.Action == models.Allow && rule.Enabled {
+
+	// Если правило DENY или правило не активно — закрываем порт
+	if rule.Action == models.Deny || !rule.Enabled {
+		fmt.Printf("[DEBUG] Deny or disabled rule for port %d. Closing port.\n", rule.Port)
+		s.ensurePortClosed(rule.Port)
+	} else if rule.Action == models.Allow && rule.Enabled {
+		// Для ALLOW: сначала закрываем старый слушатель (если был), потом открываем новый
+		fmt.Printf("[DEBUG] Allow rule for port %d. Ensuring port is closed before opening.\n", rule.Port)
+		s.ensurePortClosed(rule.Port)
+
 		s.portMu.Lock()
 		s.portMap[rule.Port] = true
 		s.portMu.Unlock()
 		log.WithField("port", rule.Port).Info("Port added to proxy")
+		fmt.Printf("[DEBUG] Calling listenOnPort(%d)...\n", rule.Port)
 		go s.listenOnPort(rule.Port)
 	}
+
 	return s.repo.Add(rule)
 }
 
 func (s *service) DeleteRule(id string) error {
 	rule, err := s.repo.Get(id)
 	if err == nil {
-		s.portMu.Lock()
-		delete(s.portMap, rule.Port)
-		s.portMu.Unlock()
+		// При удалении правила обязательно закрываем порт
+		s.ensurePortClosed(rule.Port)
 		log.WithField("port", rule.Port).Info("Port removed from proxy")
 	}
 	log.WithField("rule_id", id).Info("Deleted rule")
@@ -285,9 +317,6 @@ func (s *service) ProcessPacket(packet models.Packet) (models.Action, error) {
 		fmt.Printf("[PROCESS] DNS packet detected on port %d\n", packet.DestPort)
 		s.handleDNSPacket(packet.Data, packet.SourceIP, packet.SourcePort, packet.DestIP, packet.DestPort)
 	}
-
-	s.addLog(packet, "", models.Deny, fmt.Sprintf("Packet: %s:%d -> %s:%d (%s)",
-		packet.SourceIP, packet.SourcePort, packet.DestIP, packet.DestPort, packet.Protocol))
 
 	rules, err := s.repo.GetAll()
 	if err != nil {
@@ -376,14 +405,31 @@ func (s *service) monitorPorts() {
 }
 
 func (s *service) listenOnPort(port int) {
+	fmt.Printf("[DEBUG] ========== listenOnPort(%d) CALLED ==========\n", port)
 	fmt.Printf("[LISTEN] Starting to listen on port %d\n", port)
 	listener, err := net.Listen("tcp", fmt.Sprintf(":%d", port))
 	if err != nil {
+		fmt.Printf("[DEBUG] listenOnPort ERROR: %v\n", err)
 		fmt.Printf("[LISTEN] Error listening on port %d: %v\n", port, err)
 		return
 	}
-	defer listener.Close()
+
+	// Сохраняем слушатель
+	s.listenersMu.Lock()
+	s.listeners[port] = listener
+	s.listenersMu.Unlock()
+
+	defer func() {
+		s.listenersMu.Lock()
+		delete(s.listeners, port)
+		s.listenersMu.Unlock()
+		listener.Close()
+		fmt.Printf("[DEBUG] Listener for port %d closed\n", port)
+	}()
+
+	fmt.Printf("[DEBUG] listenOnPort(%d) SUCCESS! Listener created\n", port)
 	fmt.Printf("[LISTEN] Started listening on port %d\n", port)
+
 	for s.running {
 		conn, err := listener.Accept()
 		if err != nil {
@@ -427,19 +473,25 @@ func (s *service) handleTCPConnection(conn net.Conn, port int) {
 func (s *service) Stop() {
 	log.Info("Stopping firewall...")
 	s.running = false
+
+	// Закрываем все активные слушатели
+	s.listenersMu.Lock()
+	for port, listener := range s.listeners {
+		listener.Close()
+		log.WithField("port", port).Info("Listener closed during shutdown")
+	}
+	s.listenersMu.Unlock()
+
 	if s.udpConn != nil {
 		s.udpConn.Close()
 	}
-	close(s.stopChan)
 	log.Info("Firewall stopped")
 }
 
-// ИСПРАВЛЕННАЯ ФУНКЦИЯ addLog - сохраняет логи в файл
 func (s *service) addLog(packet models.Packet, ruleID string, action models.Action, message string) {
 	s.logMutex.Lock()
 	defer s.logMutex.Unlock()
 
-	// Сохраняем в память для API
 	logEntry := models.LogEntry{
 		Timestamp: time.Now(),
 		Packet:    packet,
@@ -449,7 +501,6 @@ func (s *service) addLog(packet models.Packet, ruleID string, action models.Acti
 	}
 	s.logs = append(s.logs, logEntry)
 
-	// Сохраняем в файл
 	logLine := fmt.Sprintf("[%s] %s: %s\n", time.Now().Format("2006-01-02 15:04:05"), action, message)
 	f, err := os.OpenFile("firewall.log", os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0644)
 	if err == nil {

@@ -1,0 +1,6 @@
+.git
+*.log
+firewall.log
+.DS_Store
+*.exe
+*.exe~

@@ -18,6 +18,7 @@ func main() {
 		httpPort  = flag.Int("port", 8080, "HTTP API port")
 		rulesFile = flag.String("rules", "rules.json", "Rules file path")
 		iface     = flag.String("interface", "lo", "Network interface")
+		start     = flag.Bool("start", false, "Start firewall with packet filtering")
 	)
 	flag.Parse()
 
@@ -34,15 +35,20 @@ func main() {
 	// Инициализация сервиса
 	svc := service.NewService(repo)
 
-	// Запускаем firewall
-	go func() {
-		log.Printf("🚀 Starting firewall on interface %s", *iface)
-		if err := svc.Start(*iface); err != nil {
-			log.Printf("❌ Failed to start firewall: %v", err)
-		} else {
-			log.Printf("✅ Firewall started on interface %s", *iface)
-		}
-	}()
+	// Запускаем firewall с фильтрацией, если указан флаг --start
+	if *start {
+		go func() {
+			log.Printf("🚀 Starting firewall with packet filtering on interface %s", *iface)
+			if err := svc.Start(*iface); err != nil {
+				log.Printf("❌ Failed to start firewall: %v", err)
+			} else {
+				log.Printf("✅ Firewall started on interface %s", *iface)
+			}
+		}()
+	} else {
+		log.Println("⚠️  Firewall started in API-only mode (no packet filtering)")
+		log.Println("   To enable packet filtering, run with: --start")
+	}
 
 	// Инициализация хендлеров
 	h := handler.NewHandler(svc)

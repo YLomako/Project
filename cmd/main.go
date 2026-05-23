@@ -88,6 +88,9 @@ func main() {
 
 	http.HandleFunc("/api/dns/detections", h.GetDNSDetections)
 
+	// Маршрут для карты мира (получение координат атак)
+	http.HandleFunc("/api/markers", h.GetMarkers)
+
 	// Веб-интерфейс
 	http.HandleFunc("/dashboard", webHandler.Dashboard)
 	http.HandleFunc("/api/stats", webHandler.GetStatsJSON)

@@ -132,3 +132,34 @@ func (h *Handler) GetDNSDetections(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(detections)
 }
+
+// ========== Map Markers (NEW) ==========
+
+func (h *Handler) GetMarkers(w http.ResponseWriter, r *http.Request) {
+	detections := h.service.GetDNSDetections()
+
+	type Marker struct {
+		Lat       float64 `json:"lat"`
+		Lng       float64 `json:"lng"`
+		Domain    string  `json:"domain"`
+		Country   string  `json:"country"`
+		Timestamp string  `json:"timestamp"`
+	}
+
+	markers := []Marker{}
+	for _, d := range detections {
+		// Добавляем только точки с координатами
+		if d.Latitude != 0 || d.Longitude != 0 {
+			markers = append(markers, Marker{
+				Lat:       d.Latitude,
+				Lng:       d.Longitude,
+				Domain:    d.Domain,
+				Country:   d.Country,
+				Timestamp: d.Timestamp.Format("2006-01-02 15:04:05"),
+			})
+		}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(markers)
+}

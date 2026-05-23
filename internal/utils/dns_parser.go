@@ -3,6 +3,7 @@ package utils
 import (
 	"encoding/binary"
 	"fmt"
+	"math"
 	"myfirewall/pkg/models"
 	"net"
 	"strings"
@@ -13,6 +14,27 @@ type DNSParser struct{}
 
 func NewDNSParser() *DNSParser {
 	return &DNSParser{}
+}
+
+// CalculateEntropy вычисляет энтропию Шеннона для строки
+// Чем выше энтропия (ближе к 5 для строчных букв), тем более случайной считается строка
+func CalculateEntropy(s string) float64 {
+	if len(s) == 0 {
+		return 0
+	}
+
+	charCount := make(map[rune]int)
+	for _, ch := range s {
+		charCount[ch]++
+	}
+
+	var entropy float64
+	length := float64(len(s))
+	for _, count := range charCount {
+		p := float64(count) / length
+		entropy -= p * math.Log2(p)
+	}
+	return entropy
 }
 
 // ParseDNSQuery парсит DNS запрос из UDP пакета
@@ -113,31 +135,52 @@ func (p *DNSParser) DetectTunnel(query *models.DNSQuery, rules []models.DNSTunne
 			continue
 		}
 
-		// Проверка по длине домена
+		// 1. Проверка по длине домена
 		if rule.MinDomainLength > 0 && len(query.Domain) > rule.MinDomainLength {
 			return &models.DNSTunnelDetection{
 				Timestamp: time.Now(),
 				SourceIP:  query.SourceIP,
 				Domain:    query.Domain,
 				QueryType: query.QueryType,
+				QueryRate: 0,
+				Entropy:   0,
 				Reason:    fmt.Sprintf("Домен слишком длинный: %d символов", len(query.Domain)),
 				Action:    rule.Action,
 			}
 		}
 
-		// Проверка на TXT записи (часто используются для туннелей)
+		// 2. НОВОЕ: Проверка энтропии (случайности символов)
+		if rule.MaxEntropy > 0 {
+			entropy := CalculateEntropy(query.Domain)
+			if entropy > rule.MaxEntropy {
+				return &models.DNSTunnelDetection{
+					Timestamp: time.Now(),
+					SourceIP:  query.SourceIP,
+					Domain:    query.Domain,
+					QueryType: query.QueryType,
+					QueryRate: 0,
+					Entropy:   entropy,
+					Reason:    fmt.Sprintf("Слишком высокая энтропия: %.2f (макс: %.2f)", entropy, rule.MaxEntropy),
+					Action:    rule.Action,
+				}
+			}
+		}
+
+		// 3. Проверка на TXT записи (часто используются для туннелей)
 		if query.QueryType == "TXT" && len(query.Domain) > 30 {
 			return &models.DNSTunnelDetection{
 				Timestamp: time.Now(),
 				SourceIP:  query.SourceIP,
 				Domain:    query.Domain,
 				QueryType: query.QueryType,
+				QueryRate: 0,
+				Entropy:   0,
 				Reason:    "TXT запрос с длинным доменом - возможный туннель",
 				Action:    rule.Action,
 			}
 		}
 
-		// Проверка на блокированные домены
+		// 4. Проверка на блокированные домены
 		for _, blockedDomain := range rule.BlockedDomains {
 			if strings.Contains(query.Domain, blockedDomain) {
 				return &models.DNSTunnelDetection{
@@ -145,6 +188,8 @@ func (p *DNSParser) DetectTunnel(query *models.DNSQuery, rules []models.DNSTunne
 					SourceIP:  query.SourceIP,
 					Domain:    query.Domain,
 					QueryType: query.QueryType,
+					QueryRate: 0,
+					Entropy:   0,
 					Reason:    fmt.Sprintf("Заблокированный домен: %s", blockedDomain),
 					Action:    rule.Action,
 				}

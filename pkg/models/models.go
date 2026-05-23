@@ -76,6 +76,7 @@ type DNSTunnelRule struct {
 	MaxQueryRate    int       `json:"max_query_rate"`
 	MinDomainLength int       `json:"min_domain_length"`
 	MaxSubdomainLen int       `json:"max_subdomain_len"`
+	MaxEntropy      float64   `json:"max_entropy"`
 	BlockedDomains  []string  `json:"blocked_domains"`
 	Enabled         bool      `json:"enabled"`
 	Description     string    `json:"description"`
@@ -89,6 +90,11 @@ type DNSTunnelDetection struct {
 	Domain    string    `json:"domain"`
 	QueryType string    `json:"query_type"`
 	QueryRate float64   `json:"query_rate"`
+	Entropy   float64   `json:"entropy"` // ДОБАВЛЕНО: значение энтропии
 	Reason    string    `json:"reason"`
 	Action    Action    `json:"action"`
+	// НОВЫЕ ПОЛЯ ДЛЯ КАРТЫ
+	Country   string  `json:"country"`
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
 }
